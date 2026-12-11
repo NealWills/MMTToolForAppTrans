@@ -7,9 +7,9 @@ Entries are append-only. Add a new version section at the top when the podspec v
 
 ## 0.6.10
 
-- 新增公开日志开关 `setLoggingEnabled(_:)`，支持在运行时开启或关闭诊断日志。
-- 新增 `isLoggingEnabled()`，用于查询当前日志开关状态。
-- 本地化查询日志默认保持开启；关闭后不再构造或输出 OSLog 日志内容。
+- Added the public logging switch `setLoggingEnabled(_:)` to enable or disable diagnostic logs at runtime.
+- Added `isLoggingEnabled()` to query the current logging switch state.
+- Localization lookup logs stay enabled by default; when disabled, OSLog message content is no longer constructed or emitted.
 
 
 ## 0.6.9
