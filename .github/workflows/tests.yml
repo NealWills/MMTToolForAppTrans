@@ -2,6 +2,7 @@ name: SDK Tests
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 jobs:
@@ -17,9 +18,19 @@ jobs:
       - name: Run SDK tests
         working-directory: Example
         run: |
+          set -euo pipefail
+          xcodebuild -version
+          # Runner images ship different Xcode/simulator sets, so pick any available iPhone dynamically.
+          UDID=$(xcrun simctl list devices available | grep -E 'iPhone' | head -1 | grep -oE '[0-9A-Fa-f-]{36}')
+          if [ -z "$UDID" ]; then
+            echo "No available iPhone simulator found:" >&2
+            xcrun simctl list devices available >&2
+            exit 1
+          fi
+          echo "Using simulator: $UDID"
           xcodebuild test \
             -workspace MMTToolForAppTrans.xcworkspace \
             -scheme MMTToolForAppTrans-Example \
-            -destination 'platform=iOS Simulator,name=iPhone 16' \
+            -destination "id=$UDID" \
             IPHONEOS_DEPLOYMENT_TARGET=15.0 \
             CODE_SIGNING_ALLOWED=NO
