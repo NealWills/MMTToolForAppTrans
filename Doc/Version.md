@@ -5,6 +5,17 @@ This file tracks the documented release history of MMTToolForAppTrans.
 Entries are append-only. Add a new version section at the top when the podspec version changes, and keep older sections unchanged.
 
 
+## 0.6.11
+
+- Fixed multi-threaded crashes by serializing shared state, the localization cache, and the database lifecycle on dedicated serial queues.
+- Made bundle swapping and cache clearing atomic, and protected concurrent inserts from reusing identifiers.
+- Fixed the storage fast path so key lookups return directly instead of always scanning all records.
+- Added Swift Package Manager support through `Package.swift` with WCDB resolved via SPM.
+- Added a GitHub Actions SDK Tests workflow running multi-threaded stress tests on every push.
+- Updated README badges and added Swift Package Manager installation instructions.
+- Added multi-threaded stress tests to the Example test target and adopted the UIScene lifecycle in the Example host app.
+
+
 ## 0.6.10
 
 - Added the public logging switch `setLoggingEnabled(_:)` to enable or disable diagnostic logs at runtime.
@@ -72,5 +83,5 @@ Entries are append-only. Add a new version section at the top when the podspec v
 
 ## Notes
 
-- The current `MMTToolForAppTrans.podspec` version is `0.6.10`.
+- The current `MMTToolForAppTrans.podspec` version is `0.6.11`.
 - When `MMTToolForAppTrans.podspec` changes version, add a new section above `0.6.5` and summarize only that version's visible changes.

@@ -155,7 +155,7 @@ Or add it to your own `Package.swift`:
 
 ```swift
 dependencies: [
-	.package(url: "https://github.com/NealWills/MMTToolForAppTrans.git", branch: "main")
+	.package(url: "https://github.com/NealWills/MMTToolForAppTrans.git", from: "0.6.11")
 ]
 ```
 
@@ -172,6 +172,8 @@ dependencies: [
 - Runtime controls for enabling, disabling, and querying diagnostic logging.
 - Key -> value resolution with explicit-language and current-language variants.
 - A 200-entry in-memory LRU cache for localization lookup.
+- Thread-safe runtime: shared state, cache, and database lifecycle are serialized on dedicated queues, so lookups can be called from any thread.
+- Swift Package Manager and CocoaPods integration.
 - A WCDB-based storage layer for localization records.
 - A public Tools module with a database viewer page for inspecting synchronized localization records.
 - A demo project for integration reference, including runtime valid-language toggles.
