@@ -44,3 +44,14 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
 }
 
+/// Scene adoption required by the iOS 26+ SDK; the window and root controller come from Main.storyboard via the scene manifest.
+class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+    var window: UIWindow?
+
+    func scene(_ scene: UIScene, willConnectTo _: UISceneSession, options _: UIScene.ConnectionOptions) {
+        guard (scene as? UIWindowScene) != nil else {
+            return
+        }
+    }
+}
+
