@@ -30,6 +30,9 @@ final class MMTToolForAppTransLocalizationModule {
 		// Cache keys are language-aware so the same logical key can coexist across multiple languages.
 		let localizedCacheKey = buildLocalizedCacheKey(from: normalizedKey, language: resolvedLanguage)
 
+		// One snapshot per lookup keeps the bundle consistent even if another thread swaps it mid-lookup.
+		let currentBundle = state.currentLocalizationBundle
+
 		if let cachedValue = state.localizationCacheValue(for: localizedCacheKey) {
 			log("✅ Cache HIT: \(localizedCacheKey) => \(cachedValue)")
 			return cachedValue
@@ -37,21 +40,21 @@ final class MMTToolForAppTransLocalizationModule {
 		log("❌ Cache MISS: \(localizedCacheKey)")
 
 		// Bundle values are preferred while the bundle-based integration path is the primary runtime source.
-		if let bundleValue = localizedValue(from: state.currentLocalizationBundle, key: normalizedKey, language: resolvedLanguage) {
+		if let bundleValue = localizedValue(from: currentBundle, key: normalizedKey, language: resolvedLanguage) {
 			log("✅ Bundle HIT (requested): \(normalizedKey) => \(bundleValue)")
 			state.storeLocalizationCacheValue(bundleValue, for: localizedCacheKey)
 			return bundleValue
 		}
 		log("❌ Bundle MISS (requested language)")
 
-		if let bundleValue = localizedValue(from: state.currentLocalizationBundle, key: normalizedKey, language: .enUS) {
+		if let bundleValue = localizedValue(from: currentBundle, key: normalizedKey, language: .enUS) {
 			log("✅ Bundle HIT (enUS fallback): \(normalizedKey) => \(bundleValue)")
 			state.storeLocalizationCacheValue(bundleValue, for: localizedCacheKey)
 			return bundleValue
 		}
 		log("❌ Bundle MISS (enUS fallback)")
 
-		if let bundleValue = firstAvailableValue(from: state.currentLocalizationBundle, key: normalizedKey) {
+		if let bundleValue = firstAvailableValue(from: currentBundle, key: normalizedKey) {
 			log("✅ Bundle HIT (first available): \(normalizedKey) => \(bundleValue)")
 			state.storeLocalizationCacheValue(bundleValue, for: localizedCacheKey)
 			return bundleValue

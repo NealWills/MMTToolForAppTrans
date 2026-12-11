@@ -170,10 +170,7 @@ public final class MMTToolForAppTrans {
 	private let state = MMTToolForAppTransState.shared
 
 	private init() {
-		if state.isLanguageConfigured == false {
-			state.currentLanguage = state.resolvePreferredLanguage()
-			state.isLanguageConfigured = true
-		}
+		state.configureInitialLanguageIfNeeded()
 	}
 }
 
@@ -217,8 +214,7 @@ extension MMTToolForAppTrans {
 	}
 
 	public func setCurrentLanguage(_ language: Language) {
-		state.currentLanguage = language
-		state.isLanguageConfigured = true
+		state.updateCurrentLanguage(language)
 	}
 
 	public func switchCurrentLanguage(to language: Language) {
@@ -236,10 +232,7 @@ extension MMTToolForAppTrans {
 
 	public func setValidLanguageList(_ languages: [Language]) {
 		Language.setValidLanguageList(languages)
-		if Language.validLanguageList().contains(state.currentLanguage) == false {
-			state.currentLanguage = state.resolvePreferredLanguage()
-			state.isLanguageConfigured = true
-		}
+		state.adjustCurrentLanguageToValidList()
 	}
 
 	public func getValidLanguageList() -> [Language] {
@@ -260,8 +253,7 @@ extension MMTToolForAppTrans {
 extension MMTToolForAppTrans {
 
 	public func setLocalizationBundle(_ bundle: Bundle?) {
-		state.currentLocalizationBundle = bundle
-		state.clearLocalizationCache()
+		state.updateLocalizationBundle(bundle)
 	}
 
 	public func getCurrentLocalizationBundle() -> Bundle? {

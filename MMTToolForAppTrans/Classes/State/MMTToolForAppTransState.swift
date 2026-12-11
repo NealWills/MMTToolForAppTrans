@@ -6,6 +6,8 @@ public extension MMTToolForAppTrans {
 	public enum Language: Int, CaseIterable {
 		// This list can be narrowed by external callers without changing the full language catalog.
 		private static var configuredValidLanguages: [Language] = allLanguageList()
+		/// Lookups read the configured subset from any thread, so reads and writes share one serial queue.
+		private static let validLanguagesQueue = DispatchQueue(label: "com.mmttool.apptrans.valid-languages")
 
 		case enUS = 0
 		case de
@@ -201,8 +203,10 @@ public extension MMTToolForAppTrans {
 
 		/// Returns the currently allowed language subset configured by external callers.
 		public static func validLanguageList() -> [Language] {
-			let languages = configuredValidLanguages.filter { allLanguageList().contains($0) }
-			return languages.isEmpty ? allLanguageList() : languages
+			validLanguagesQueue.sync {
+				let languages = configuredValidLanguages.filter { allLanguageList().contains($0) }
+				return languages.isEmpty ? allLanguageList() : languages
+			}
 		}
 
 		/// Returns the full language catalog supported by the library.
@@ -212,8 +216,10 @@ public extension MMTToolForAppTrans {
 
 		/// Replaces the externally visible valid-language subset while removing duplicates and unknown values.
 		static func setValidLanguageList(_ languages: [Language]) {
-			let uniqueLanguages = Array(NSOrderedSet(array: languages)) as? [Language]
-			configuredValidLanguages = uniqueLanguages?.filter { allLanguageList().contains($0) } ?? allLanguageList()
+			validLanguagesQueue.sync {
+				let uniqueLanguages = Array(NSOrderedSet(array: languages)) as? [Language]
+				configuredValidLanguages = uniqueLanguages?.filter { allLanguageList().contains($0) } ?? allLanguageList()
+			}
 		}
 
 		/// Matches a locale string against the configured language subset.
@@ -272,36 +278,105 @@ final class MMTToolForAppTransState {
 
 	private static let maxLocalizationCacheCount = 200
 
-	var currentLanguage: MMTToolForAppTrans.Language = .enUS
-	var currentImportFile: MMTToolForAppTrans.ImportFile?
-	var currentLocalizationBundle: Bundle?
-	var localizationValueMap: [String: LocalizationCacheValue] = [:]
-	var accessOrderSeed: Int = 0
-	var isLoggingEnabled: Bool = true
+	/// All shared state is read and written on this single serial queue because the public API is callable from any thread.
+	private let stateQueue = DispatchQueue(label: "com.mmttool.apptrans.state")
 
-	var isLanguageConfigured: Bool = false
+	private var _currentLanguage: MMTToolForAppTrans.Language = .enUS
+	private var _currentImportFile: MMTToolForAppTrans.ImportFile?
+	private var _currentLocalizationBundle: Bundle?
+	private var _isLoggingEnabled: Bool = true
+	private var _isLanguageConfigured: Bool = false
+	private var localizationValueMap: [String: LocalizationCacheValue] = [:]
+	private var accessOrderSeed: Int = 0
+
+	var currentLanguage: MMTToolForAppTrans.Language {
+		get { stateQueue.sync { _currentLanguage } }
+		set { stateQueue.sync { _currentLanguage = newValue } }
+	}
+
+	var currentImportFile: MMTToolForAppTrans.ImportFile? {
+		get { stateQueue.sync { _currentImportFile } }
+		set { stateQueue.sync { _currentImportFile = newValue } }
+	}
+
+	var currentLocalizationBundle: Bundle? {
+		get { stateQueue.sync { _currentLocalizationBundle } }
+		set { stateQueue.sync { _currentLocalizationBundle = newValue } }
+	}
+
+	var isLoggingEnabled: Bool {
+		get { stateQueue.sync { _isLoggingEnabled } }
+		set { stateQueue.sync { _isLoggingEnabled = newValue } }
+	}
+
+	/// Stores the language and marks it configured in one atomic step.
+	func updateCurrentLanguage(_ language: MMTToolForAppTrans.Language) {
+		stateQueue.sync {
+			_currentLanguage = language
+			_isLanguageConfigured = true
+		}
+	}
+
+	/// Applies the runtime default language once, atomically, on first use.
+	func configureInitialLanguageIfNeeded() {
+		stateQueue.sync {
+			guard _isLanguageConfigured == false else {
+				return
+			}
+
+			_currentLanguage = resolvePreferredLanguage()
+			_isLanguageConfigured = true
+		}
+	}
+
+	/// Re-resolves the current language in one atomic step when it falls outside the configured subset.
+	func adjustCurrentLanguageToValidList() {
+		stateQueue.sync {
+			guard MMTToolForAppTrans.Language.validLanguageList().contains(_currentLanguage) == false else {
+				return
+			}
+
+			_currentLanguage = resolvePreferredLanguage()
+			_isLanguageConfigured = true
+		}
+	}
+
+	/// Swaps the active bundle and clears cached values in one atomic step.
+	func updateLocalizationBundle(_ bundle: Bundle?) {
+		stateQueue.sync {
+			_currentLocalizationBundle = bundle
+			localizationValueMap.removeAll()
+			accessOrderSeed = 0
+		}
+	}
 
 	/// Reads a cached localization value and refreshes its access order so it stays recent.
 	func localizationCacheValue(for key: String) -> String? {
-		guard var cachedValue = localizationValueMap[key] else {
-			return nil
-		}
+		stateQueue.sync {
+			guard var cachedValue = localizationValueMap[key] else {
+				return nil
+			}
 
-		cachedValue.lastAccessOrder = nextAccessOrder()
-		localizationValueMap[key] = cachedValue
-		return cachedValue.value
+			cachedValue.lastAccessOrder = nextAccessOrder()
+			localizationValueMap[key] = cachedValue
+			return cachedValue.value
+		}
 	}
 
 	/// Stores a resolved localization value and immediately enforces the cache size limit.
 	func storeLocalizationCacheValue(_ value: String, for key: String) {
-		localizationValueMap[key] = LocalizationCacheValue(value: value, lastAccessOrder: nextAccessOrder())
-		trimLocalizationCacheIfNeeded()
+		stateQueue.sync {
+			localizationValueMap[key] = LocalizationCacheValue(value: value, lastAccessOrder: nextAccessOrder())
+			trimLocalizationCacheIfNeeded()
+		}
 	}
 
 	/// Clears cached localized values when the active bundle or language scope changes significantly.
 	func clearLocalizationCache() {
-		localizationValueMap.removeAll()
-		accessOrderSeed = 0
+		stateQueue.sync {
+			localizationValueMap.removeAll()
+			accessOrderSeed = 0
+		}
 	}
 
 	/// Produces a monotonically increasing access token for standard LRU eviction.

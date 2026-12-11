@@ -180,13 +180,13 @@ class MMTToolForAppTransLocalizableTable {
     var lastId: Int = 0
     
     /// Get the shared database instance managed by MMTToolForAppTransDBManager
-    /// - Returns: The WCDB Database instance
+    /// - Returns: The WCDB Database instance, initialized on demand so it is never nil here
     static func db() -> Database {
-        return MMTToolForAppTransDBManager.shared.db
+        return MMTToolForAppTransDBManager.shared.ensureDatabase()
     }
 
     static func table() -> MMTToolForAppTransLocalizableTable? {
-        return MMTToolForAppTransDBManager.shared.localizableTable
+        return MMTToolForAppTransDBManager.shared.ensureLocalizableTable()
     }
     
     /// Database table name constant
@@ -195,14 +195,16 @@ class MMTToolForAppTransLocalizableTable {
     /// Create the localizable table if it doesn't exist, and initialize lastId.
     /// This method should be called once during application initialization.
     func createTable() {
-        try? MMTToolForAppTransLocalizableTable.db().create(table: MMTToolForAppTransLocalizableTable.table_name, of: MMTToolForAppTransLocalizableModel.self)
-        // Retrieve the highest identifier from existing records to continue auto-increment
-        let lastItem: MMTToolForAppTransLocalizableModel? = try? MMTToolForAppTransLocalizableTable.db().getObject(
-            on: MMTToolForAppTransLocalizableModel.Properties.all,
-            fromTable: MMTToolForAppTransLocalizableTable.table_name,
-            orderBy: [MMTToolForAppTransLocalizableModel.Properties.identifier.asOrder().order(.descending)]
-        )
-        lastId = lastItem?.identifier ?? 0
+        MMTToolForAppTransDBManager.shared.syncOnDatabaseQueue {
+            try? MMTToolForAppTransLocalizableTable.db().create(table: MMTToolForAppTransLocalizableTable.table_name, of: MMTToolForAppTransLocalizableModel.self)
+            // Retrieve the highest identifier from existing records to continue auto-increment
+            let lastItem: MMTToolForAppTransLocalizableModel? = try? MMTToolForAppTransLocalizableTable.db().getObject(
+                on: MMTToolForAppTransLocalizableModel.Properties.all,
+                fromTable: MMTToolForAppTransLocalizableTable.table_name,
+                orderBy: [MMTToolForAppTransLocalizableModel.Properties.identifier.asOrder().order(.descending)]
+            )
+            lastId = lastItem?.identifier ?? 0
+        }
     }
 }
 
@@ -217,16 +219,19 @@ extension MMTToolForAppTransLocalizableTable {
         guard let item = item else {
             return .failure(NSError(domain: "MMTToolForAppTransLocalizableTable", code: -1, userInfo: [NSLocalizedDescriptionKey: "Item is nil"]))
         }
-        do {
-            // Auto-increment the identifier
-            lastId += 1
-            item.identifier = lastId
-            item.description = "Insert"
-            try MMTToolForAppTransLocalizableTable.db().insert(item, intoTable: MMTToolForAppTransLocalizableTable.table_name)
-        } catch {
-            return .failure(NSError(domain: "MMTToolForAppTransLocalizableTable", code: -1, userInfo: [NSLocalizedDescriptionKey: "Failed to insert localization record, error: \(error)"]))
+        // Identifier assignment and insert must stay atomic so concurrent inserts cannot reuse the same id.
+        return MMTToolForAppTransDBManager.shared.syncOnDatabaseQueue {
+            do {
+                // Auto-increment the identifier
+                lastId += 1
+                item.identifier = lastId
+                item.description = "Insert"
+                try MMTToolForAppTransLocalizableTable.db().insert(item, intoTable: MMTToolForAppTransLocalizableTable.table_name)
+            } catch {
+                return .failure(NSError(domain: "MMTToolForAppTransLocalizableTable", code: -1, userInfo: [NSLocalizedDescriptionKey: "Failed to insert localization record, error: \(error)"]))
+            }
+            return .success(0)
         }
-        return .success(0)
     }
 }
 
@@ -242,20 +247,22 @@ extension MMTToolForAppTransLocalizableTable {
         guard let item = item else {
             return .failure(NSError(domain: "MMTToolForAppTransLocalizableTable", code: -1, userInfo: [NSLocalizedDescriptionKey: "Item is nil"]))
         }
-        // Mark the item as deleted without physically removing it
-        item.is_delete = 1
-        item.update_date = .init()
-        item.description = "Delete"
-        do {
-            try MMTToolForAppTransLocalizableTable.db().update(
-                table: MMTToolForAppTransLocalizableTable.table_name,
-                on: MMTToolForAppTransLocalizableModel.Properties.all,
-                with: item,
-                where: MMTToolForAppTransLocalizableModel.Properties.identifier == item.identifier
-            )
-            return .success(0)
-        } catch {
-            return .failure(NSError(domain: "MMTToolForAppTransLocalizableTable", code: -1, userInfo: [NSLocalizedDescriptionKey: "Failed to delete localization record, error: \(error)"]))
+        return MMTToolForAppTransDBManager.shared.syncOnDatabaseQueue {
+            // Mark the item as deleted without physically removing it
+            item.is_delete = 1
+            item.update_date = .init()
+            item.description = "Delete"
+            do {
+                try MMTToolForAppTransLocalizableTable.db().update(
+                    table: MMTToolForAppTransLocalizableTable.table_name,
+                    on: MMTToolForAppTransLocalizableModel.Properties.all,
+                    with: item,
+                    where: MMTToolForAppTransLocalizableModel.Properties.identifier == item.identifier
+                )
+                return .success(0)
+            } catch {
+                return .failure(NSError(domain: "MMTToolForAppTransLocalizableTable", code: -1, userInfo: [NSLocalizedDescriptionKey: "Failed to delete localization record, error: \(error)"]))
+            }
         }
     }
 }
@@ -272,19 +279,21 @@ extension MMTToolForAppTransLocalizableTable {
         guard let item = item else {
             return .failure(NSError(domain: "MMTToolForAppTransLocalizableTable", code: -1, userInfo: [NSLocalizedDescriptionKey: "Item is nil"]))
         }
-        // Update the modification timestamp
-        item.update_date = .init()
-        item.description = "Update"
-        do {
-            try MMTToolForAppTransLocalizableTable.db().update(
-                table: MMTToolForAppTransLocalizableTable.table_name,
-                on: MMTToolForAppTransLocalizableModel.Properties.all,
-                with: item,
-                where: MMTToolForAppTransLocalizableModel.Properties.identifier == item.identifier
-            )
-            return .success(0)
-        } catch {
-            return .failure(NSError(domain: "MMTToolForAppTransLocalizableTable", code: -1, userInfo: [NSLocalizedDescriptionKey: "Failed to update localization record, error: \(error)"]))
+        return MMTToolForAppTransDBManager.shared.syncOnDatabaseQueue {
+            // Update the modification timestamp
+            item.update_date = .init()
+            item.description = "Update"
+            do {
+                try MMTToolForAppTransLocalizableTable.db().update(
+                    table: MMTToolForAppTransLocalizableTable.table_name,
+                    on: MMTToolForAppTransLocalizableModel.Properties.all,
+                    with: item,
+                    where: MMTToolForAppTransLocalizableModel.Properties.identifier == item.identifier
+                )
+                return .success(0)
+            } catch {
+                return .failure(NSError(domain: "MMTToolForAppTransLocalizableTable", code: -1, userInfo: [NSLocalizedDescriptionKey: "Failed to update localization record, error: \(error)"]))
+            }
         }
     }
 }

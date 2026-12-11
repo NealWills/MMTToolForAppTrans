@@ -11,12 +11,9 @@ final class MMTToolForAppTransStorageModule {
 	func resetDatabase() {
 		state.clearLocalizationCache()
 		MMTToolForAppTransDBManager.shared.resetDatabase()
-		MMTToolForAppTransDBManager.shared.initTable()
 	}
 
 	func synchronizeCurrentLocalizationBundleToDatabase() -> Int {
-		ensureStorageInitialized()
-
 		guard let bundle = state.currentLocalizationBundle else {
 			return 0
 		}
@@ -33,27 +30,30 @@ final class MMTToolForAppTransStorageModule {
 		var synchronizedCount = 0
 
 		for key in allKeys {
-			let existingItem = try? MMTToolForAppTransLocalizableTable.table()?.getItem(key: key).get()
-			let item = existingItem ?? MMTToolForAppTransLocalizableModel(key: key)
+			// The per-key read-modify-write stays atomic so concurrent syncs cannot insert the same key twice.
+			MMTToolForAppTransDBManager.shared.syncOnDatabaseQueue {
+				let existingItem = try? MMTToolForAppTransLocalizableTable.table()?.getItem(key: key).get()
+				let item = existingItem ?? MMTToolForAppTransLocalizableModel(key: key)
 
-			item.key = key
-			item.is_delete = 0
-			apply(languageDictionaries[.enUS]?[key], to: item, language: .enUS)
-			apply(languageDictionaries[.zhHans]?[key], to: item, language: .zhHans)
-			apply(languageDictionaries[.zhHant]?[key], to: item, language: .zhHant)
-			apply(languageDictionaries[.fr]?[key], to: item, language: .fr)
-			apply(languageDictionaries[.de]?[key], to: item, language: .de)
-			apply(languageDictionaries[.es]?[key], to: item, language: .es)
-			apply(languageDictionaries[.it]?[key], to: item, language: .it)
-			apply(languageDictionaries[.pl]?[key], to: item, language: .pl)
-			apply(languageDictionaries[.ko]?[key], to: item, language: .ko)
-			apply(languageDictionaries[.ru]?[key], to: item, language: .ru)
-			apply(languageDictionaries[.uk]?[key], to: item, language: .uk)
+				item.key = key
+				item.is_delete = 0
+				apply(languageDictionaries[.enUS]?[key], to: item, language: .enUS)
+				apply(languageDictionaries[.zhHans]?[key], to: item, language: .zhHans)
+				apply(languageDictionaries[.zhHant]?[key], to: item, language: .zhHant)
+				apply(languageDictionaries[.fr]?[key], to: item, language: .fr)
+				apply(languageDictionaries[.de]?[key], to: item, language: .de)
+				apply(languageDictionaries[.es]?[key], to: item, language: .es)
+				apply(languageDictionaries[.it]?[key], to: item, language: .it)
+				apply(languageDictionaries[.pl]?[key], to: item, language: .pl)
+				apply(languageDictionaries[.ko]?[key], to: item, language: .ko)
+				apply(languageDictionaries[.ru]?[key], to: item, language: .ru)
+				apply(languageDictionaries[.uk]?[key], to: item, language: .uk)
 
 				if existingItem == nil {
-				_ = MMTToolForAppTransDBManager.insertNewItem(with: .localizableTable(item))
-			} else {
-				_ = MMTToolForAppTransDBManager.updateNewItem(with: .localizableTable(item))
+					_ = MMTToolForAppTransDBManager.insertNewItem(with: .localizableTable(item))
+				} else {
+					_ = MMTToolForAppTransDBManager.updateNewItem(with: .localizableTable(item))
+				}
 			}
 
 			synchronizedCount += 1
@@ -63,8 +63,6 @@ final class MMTToolForAppTransStorageModule {
 	}
 
 	func localizationItems() -> [MMTToolForAppTransLocalizableModel] {
-		ensureStorageInitialized()
-
 		guard case .success(let items) = MMTToolForAppTransLocalizableTable.table()?.getAllItems() else {
 			return []
 		}
@@ -84,26 +82,18 @@ final class MMTToolForAppTransStorageModule {
 			return nil
 		}
 
-		ensureStorageInitialized()
-
 		if case let .success(item) = MMTToolForAppTransLocalizableTable.getItem(key: normalizedKey),
 		   let item,
 		   item.is_delete == 0 {
-		   	item
-		   }
+			return item
+		}
 
-		   guard case let .success(items) = MMTToolForAppTransLocalizableTable.table()?.getAllItems() else { 
+		guard case let .success(items) = MMTToolForAppTransLocalizableTable.table()?.getAllItems() else {
 			return nil
 		}
 
 		return items.first { item in
 			item.is_delete == 0 && item.key?.mmt_normalizedLocalizationKey == normalizedKey
-		}
-	}
-
-	private func ensureStorageInitialized() {
-		if MMTToolForAppTransDBManager.shared.localizableTable == nil {
-			MMTToolForAppTransDBManager.shared.initTable()
 		}
 	}
 
