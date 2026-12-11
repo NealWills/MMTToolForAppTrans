@@ -2,10 +2,11 @@
 
 # MMTToolForAppTrans
 
-[![CI Status](https://img.shields.io/travis/NealWills/MMTToolForAppTrans.svg?style=flat)](https://travis-ci.org/NealWills/MMTToolForAppTrans)
-[![Version](https://img.shields.io/cocoapods/v/MMTToolForAppTrans.svg?style=flat)](https://cocoapods.org/pods/MMTToolForAppTrans)
-[![License](https://img.shields.io/cocoapods/l/MMTToolForAppTrans.svg?style=flat)](https://cocoapods.org/pods/MMTToolForAppTrans)
-[![Platform](https://img.shields.io/cocoapods/p/MMTToolForAppTrans.svg?style=flat)](https://cocoapods.org/pods/MMTToolForAppTrans)
+[![SDK Tests](https://github.com/NealWills/MMTToolForAppTrans/actions/workflows/tests.yml/badge.svg?event=push)](https://github.com/NealWills/MMTToolForAppTrans/actions/workflows/tests.yml)
+[![Swift Package Manager](https://img.shields.io/badge/Swift_Package_Manager-compatible-orange.svg)](https://swift.org/package-manager/)
+[![Swift](https://img.shields.io/badge/Swift-5.9-orange.svg?style=flat)](https://swift.org)
+[![Platforms](https://img.shields.io/badge/platforms-iOS%2013-blue.svg?style=flat)](Package.swift)
+[![License](https://img.shields.io/github/license/NealWills/MMTToolForAppTrans.svg)](LICENSE)
 
 ## Overview
 
@@ -140,6 +141,22 @@ Then run:
 
 ```bash
 pod install
+```
+
+### Swift Package Manager
+
+In Xcode: File → Add Package Dependencies…, then enter:
+
+```
+https://github.com/NealWills/MMTToolForAppTrans.git
+```
+
+Or add it to your own `Package.swift`:
+
+```swift
+dependencies: [
+	.package(url: "https://github.com/NealWills/MMTToolForAppTrans.git", branch: "main")
+]
 ```
 
 ## What This Library Currently Provides
