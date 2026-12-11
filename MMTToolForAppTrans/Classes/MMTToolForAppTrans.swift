@@ -8,6 +8,14 @@ public final class MMTToolForAppTrans {
 
 	public static let shared = MMTToolForAppTrans()
 
+	// MARK: - Library Info
+
+	/// Current library version, kept in sync with the podspec version.
+	public static let version = "0.6.11"
+
+	/// Short description of what the library provides.
+	public static let libraryDescription = "Bundle-first localization library with runtime language switching."
+
 	// MARK: - Nested Types
 
 	/// Read-only snapshot of one localization record exposed to external callers.
