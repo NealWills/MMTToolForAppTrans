@@ -1,4 +1,5 @@
 
+import Foundation
 import WCDBSwift
 
 /// Model representing a localizable string entry in the translation database.

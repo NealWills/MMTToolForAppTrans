@@ -1,4 +1,5 @@
 
+import Foundation
 import WCDBSwift
 
 /// Database manager for all WCDB operations.
