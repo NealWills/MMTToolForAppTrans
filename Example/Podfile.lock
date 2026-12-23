@@ -1,5 +1,5 @@
 PODS:
-  - MMTToolForAppTrans (0.6.11):
+  - MMTToolForAppTrans (0.6.12):
     - MMTToolForXCGLog
     - WCDB.swift
   - MMTToolForXCGLog (0.1.7):
@@ -26,7 +26,7 @@ EXTERNAL SOURCES:
     :path: "../"
 
 SPEC CHECKSUMS:
-  MMTToolForAppTrans: 2057f2bdbab993a7efd511d6a53304301a257488
+  MMTToolForAppTrans: f1ce4e60d179d92edd05227eb89eaf685a58a796
   MMTToolForXCGLog: 15781ca5cfac53f7c617471c7540d90c573ad5f8
   ObjcExceptionBridging: d3d37d62981bb7f252ecb31b62d7e23a96bbfb8a
   WCDB.swift: d9c65b12e4ca9c97387c75c2393a50d9649d99e0

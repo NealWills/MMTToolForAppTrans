@@ -5,6 +5,14 @@ This file tracks the documented release history of MMTToolForAppTrans.
 Entries are append-only. Add a new version section at the top when the podspec version changes, and keep older sections unchanged.
 
 
+## 0.6.12
+
+- Fixed pure Swift Package Manager builds by adding the missing `import Foundation` to the database manager and localization table files; CocoaPods builds were unaffected because the WCDB Objective-C framework re-exported Foundation.
+- Exposed the library version and description on the public facade.
+- Added a latest-tag badge to the README and bumped the SPM installation example to `0.6.12`.
+- SDK tests now pick an available iPhone simulator dynamically and also run on new tag pushes.
+
+
 ## 0.6.11
 
 - Fixed multi-threaded crashes by serializing shared state, the localization cache, and the database lifecycle on dedicated serial queues.
@@ -83,5 +91,5 @@ Entries are append-only. Add a new version section at the top when the podspec v
 
 ## Notes
 
-- The current `MMTToolForAppTrans.podspec` version is `0.6.11`.
+- The current `MMTToolForAppTrans.podspec` version is `0.6.12`.
 - When `MMTToolForAppTrans.podspec` changes version, add a new section above `0.6.5` and summarize only that version's visible changes.

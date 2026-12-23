@@ -3,6 +3,7 @@
 # MMTToolForAppTrans
 
 [![SDK Tests](https://github.com/NealWills/MMTToolForAppTrans/actions/workflows/tests.yml/badge.svg?event=push)](https://github.com/NealWills/MMTToolForAppTrans/actions/workflows/tests.yml)
+[![Tag](https://img.shields.io/github/v/tag/NealWills/MMTToolForAppTrans.svg?style=flat&sort=semver)](https://github.com/NealWills/MMTToolForAppTrans/tags)
 [![Swift Package Manager](https://img.shields.io/badge/Swift_Package_Manager-compatible-orange.svg)](https://swift.org/package-manager/)
 [![Swift](https://img.shields.io/badge/Swift-5.9-orange.svg?style=flat)](https://swift.org)
 [![Platforms](https://img.shields.io/badge/platforms-iOS%2013-blue.svg?style=flat)](Package.swift)
@@ -155,7 +156,7 @@ Or add it to your own `Package.swift`:
 
 ```swift
 dependencies: [
-	.package(url: "https://github.com/NealWills/MMTToolForAppTrans.git", from: "0.6.11")
+	.package(url: "https://github.com/NealWills/MMTToolForAppTrans.git", from: "0.6.12")
 ]
 ```
 
